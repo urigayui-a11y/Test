@@ -16,12 +16,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Unpack project zip (if uploaded as a zip)
+        run: |
+          if [ -z "$(find . -name build.gradle -not -path './.git/*' | head -1)" ]; then
+            Z=$(find . -maxdepth 2 -name '*.zip' -not -path './.git/*' | head -1)
+            if [ -n "$Z" ]; then
+              echo "แตกซิป: $Z"
+              mkdir -p project
+              unzip -q -o "$Z" -d project
+            fi
+          fi
+
       - name: Locate project
         id: loc
         run: |
           F=$(find . -name build.gradle -not -path './.git/*' | head -1)
           if [ -z "$F" ]; then
-            echo "ไม่พบ build.gradle ใน repo นี้ - ไฟล์โปรเจกต์อัปโหลดไม่ครบ"
+            echo "ไม่พบ build.gradle - ยังไม่ได้อัปโหลดไฟล์ซิปโปรเจกต์"
             echo "--- ไฟล์ที่มีใน repo ---"
             ls -la
             exit 1
