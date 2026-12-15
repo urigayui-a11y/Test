@@ -16,27 +16,43 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Locate project
+        id: loc
+        run: |
+          F=$(find . -name build.gradle -not -path './.git/*' | head -1)
+          if [ -z "$F" ]; then
+            echo "ไม่พบ build.gradle ใน repo นี้ - ไฟล์โปรเจกต์อัปโหลดไม่ครบ"
+            echo "--- ไฟล์ที่มีใน repo ---"
+            ls -la
+            exit 1
+          fi
+          D=$(dirname "$F")
+          echo "dir=$D" >> "$GITHUB_OUTPUT"
+          echo "พบโปรเจกต์ที่: $D"
+          ls -la "$D"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.1.1
 
       - name: Build
-        run: |
-          chmod +x gradlew
-          ./gradlew build --no-daemon --stacktrace
+        working-directory: ${{ steps.loc.outputs.dir }}
+        run: gradle build --no-daemon --stacktrace
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
           name: guardianbuddy-jar
-          path: build/libs/*.jar
+          path: ${{ steps.loc.outputs.dir }}/build/libs/*.jar
           if-no-files-found: error
 
       - name: Publish release (when pushing a tag like v1.0.0)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: build/libs/*.jar
+          files: ${{ steps.loc.outputs.dir }}/build/libs/*.jar
